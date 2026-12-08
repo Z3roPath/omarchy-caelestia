@@ -1,0 +1,47 @@
+add_newline = true
+command_timeout = 200
+format = "[](bright-purple)$username[](fg:bright-purple bg:bright-red)$directory[](fg:bright-red bg:yellow)[](fg:yellow bg:bright-cyan)[](fg:bright-cyan bg:blue)$time[](blue) $git_branch$git_status$character"
+
+[username]
+show_always = true
+style_user = "bold fg:black bg:bright-purple"
+style_root = "bold fg:black bg:bright-purple"
+format = "[ $user ]($style)"
+
+[directory]
+style = "bold fg:black bg:bright-red"
+read_only_style = "bold fg:black bg:bright-red"
+format = "[ $path$read_only ]($style)"
+repo_root_style = "bold fg:black bg:bright-red"
+repo_root_format = "[ $repo_root$path$read_only ]($repo_root_style)"
+truncation_length = 2
+truncation_symbol = "…/"
+
+[time]
+disabled = false
+time_format = "%H:%M"
+style = "bold fg:black bg:blue"
+format = "[ ♡ $time ]($style)"
+
+[character]
+error_symbol = "[✗](bold bright-red)"
+success_symbol = ""
+
+[git_branch]
+format = "[ $branch ]($style) "
+style = "bold fg:black bg:bright-purple"
+
+[git_status]
+format     = '[$all_status]($style)'
+style      = "bright-cyan"
+ahead      = "⇡${count} "
+diverged   = "⇕⇡${ahead_count}⇣${behind_count} "
+behind     = "⇣${count} "
+conflicted = " "
+up_to_date = " "
+untracked  = "? "
+modified   = " "
+stashed    = ""
+staged     = ""
+renamed    = ""
+deleted    = ""

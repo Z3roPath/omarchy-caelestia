@@ -1,0 +1,449 @@
+--- a/modules/Shortcuts.qml
++++ b/modules/Shortcuts.qml
+@@ -140,6 +140,19 @@
+             WindowFactory.create();
+         }
+ 
++        function openOmarchy(): void {
++            const index = PageRegistry.pages.findIndex(page => page.id === "omarchy");
++            if (index >= 0)
++                WindowFactory.create(null, { initialPage: index });
++        }
++
++        function openOmarchyMenu(section: string): void {
++            const subPage = ({ install: 1, ai: 2, root: 3 })[section];
++            const index = PageRegistry.pages.findIndex(page => page.id === "omarchy");
++            if (subPage && index >= 0)
++                WindowFactory.create(null, { initialPage: index, initialSubPage: subPage });
++        }
++
+         target: "nexus"
+     }
+ 
+--- a/modules/nexus/PageRegistry.qml
++++ b/modules/nexus/PageRegistry.qml
+@@ -12,6 +12,14 @@
+             label: Tr.tr("Wallpaper & style"),
+             icon: "palette",
+             description: Tr.tr("Wallpaper, fonts, colours"),
++            category: "appearance"
++        },
++
++        {
++            id: "omarchy",
++            label: "Omarchy",
++            icon: "tune",
++            description: "Themes, windows, bar and dock",
+             category: "appearance"
+         },
+ 
+--- a/modules/nexus/PageCompRegistry.qml
++++ b/modules/nexus/PageCompRegistry.qml
+@@ -40,6 +40,23 @@
+             }
+         },
+ 
++        Component {
++            StackPage {
++                Component {
++                    OmarchyPage {}
++                }
++                Component {
++                    OmarchyMenuPage { initialRoute: "install" }
++                }
++                Component {
++                    OmarchyMenuPage { initialRoute: "install.ai" }
++                }
++                Component {
++                    OmarchyMenuPage { initialRoute: "root" }
++                }
++            }
++        },
++
+         // Connectivity
+         Component {
+             // Network
+--- a/modules/nexus/WindowFactory.qml
++++ b/modules/nexus/WindowFactory.qml
+@@ -25,12 +25,20 @@
+         FloatingWindow {
+             id: win
+ 
++            property int initialPage: 0
++            property int initialSubPage: 0
++
+             color: Colours.tPalette.m3surface
+             surfaceFormat.opaque: false
+ 
+             onVisibleChanged: {
+                 if (!visible)
+                     destroy();
++            }
++
++            Component.onCompleted: {
++                if (initialSubPage)
++                    nexus.nState.openSubPage(initialSubPage);
+             }
+ 
+             implicitWidth: nexus.implicitWidth
+@@ -50,6 +58,7 @@
+                 anchors.fill: parent
+                 nState.screen: win.screen
+                 nState.isWindow: true
++                nState.currentPageIdx: win.initialPage
+                 onClose: win.destroy()
+             }
+ 
+--- /dev/null
++++ b/modules/nexus/pages/OmarchyPage.qml
+@@ -0,0 +1,218 @@
++pragma ComponentBehavior: Bound
++
++import QtQuick
++import QtQuick.Layouts
++import Quickshell
++import Quickshell.Io
++import Caelestia.Config
++import qs.components
++import qs.components.controls
++import qs.services
++import qs.modules.nexus.common
++
++PageBase {
++    id: root
++
++    title: "Omarchy"
++    property string statusText
++    property bool failed
++    signal refreshSettings()
++
++    function apply(args: list<string>, value: string): void {
++        if (applyProcess.running)
++            return;
++        root.statusText = "Applying…";
++        root.failed = false;
++        applyProcess.command = ["omarchy", ...args, value];
++        applyProcess.running = true;
++    }
++
++    ColumnLayout {
++        anchors.horizontalCenter: parent.horizontalCenter
++        anchors.top: parent.top
++        width: root.cappedWidth
++        spacing: Tokens.spacing.extraSmall / 2
++
++        Process {
++            id: applyProcess
++
++            stderr: StdioCollector {
++                id: applyErrors
++            }
++
++            onExited: code => {
++                root.failed = code !== 0;
++                root.statusText = code === 0 ? "Settings updated" : (applyErrors.text.trim() || "Could not apply the setting");
++                root.refreshSettings();
++            }
++        }
++
++        SectionHeader { first: true; text: "Omarchy menu" }
++
++        RowButton {
++            first: true
++            icon: "download"
++            text: "Install"
++            subtext: "Packages, browsers, editors, and more"
++            trailingIcon: "chevron_right"
++            onClicked: root.nState.openSubPage(1)
++        }
++
++        RowButton {
++            icon: "auto_awesome"
++            text: "AI"
++            subtext: "Desktop apps and command-line tools"
++            trailingIcon: "chevron_right"
++            onClicked: root.nState.openSubPage(2)
++        }
++
++        RowButton {
++            last: true
++            icon: "apps"
++            text: "All Omarchy menu options"
++            subtext: "Setup, Trigger, Remove, Update, Learn, and System"
++            trailingIcon: "chevron_right"
++            onClicked: root.nState.openSubPage(3)
++        }
++
++        SectionHeader { text: "Desktop shell" }
++
++        InfoRow {
++            first: true
++            label: "Shell at login"
++            value: "Omarchy"
++        }
++
++        RowButton {
++            last: true
++            icon: "swap_horiz"
++            text: "Switch to Omarchy"
++            subtext: "Switch back with Super + Alt + Shift + C"
++            trailingIcon: "arrow_forward"
++            disabled: applyProcess.running
++            onClicked: Quickshell.execDetached([Quickshell.env("HOME") + "/.local/opt/caelestia-vm/shell-toggle"])
++        }
++
++        StyledText {
++            Layout.fillWidth: true
++            visible: text.length > 0
++            text: root.statusText
++            wrapMode: Text.Wrap
++            color: root.failed ? Colours.palette.m3error : Colours.palette.m3onSurfaceVariant
++            font: Tokens.font.body.small
++        }
++
++        SectionHeader { text: "Appearance & windows" }
++
++        OmarchySelect {
++            first: true
++            label: "Omarchy theme"
++            subtext: "Omarchy and apps that follow its theme"
++            readArgs: ["theme", "current"]
++            writeArgs: ["theme", "set"]
++            listArgs: ["theme", "list"]
++        }
++
++        OmarchySelect {
++            label: "Monospace font"
++            subtext: "Omarchy’s terminal and code font"
++            readArgs: ["font", "current"]
++            writeArgs: ["font", "set"]
++            listArgs: ["font", "list"]
++        }
++
++        OmarchySelect {
++            label: "Window corners"
++            readArgs: ["hyprland", "corners"]
++            choices: ["theme", "sharp", "rounded"]
++        }
++
++        OmarchySelect {
++            last: true
++            label: "Default workspace layout"
++            readArgs: ["hyprland", "workspace", "layout", "default"]
++            choices: ["dwindle", "scrolling", "floating"]
++        }
++
++        SectionHeader { text: "Omarchy bar & dock" }
++
++        OmarchySelect {
++            first: true
++            label: "Bar position"
++            readArgs: ["bar", "position"]
++            choices: ["top", "bottom", "left", "right"]
++        }
++
++        OmarchySelect {
++            label: "Bar background"
++            readArgs: ["bar", "background"]
++            choices: ["opaque", "glassy", "none"]
++        }
++
++        OmarchySelect {
++            label: "Dock position"
++            readArgs: ["dock", "position"]
++            choices: ["top", "bottom", "left", "right"]
++        }
++
++        OmarchySelect {
++            last: true
++            label: "Dock visibility"
++            readArgs: ["dock", "visibility"]
++            choices: ["always", "first-app", "hidden", "off"]
++        }
++    }
++
++    component OmarchySelect: SelectRow {
++        id: field
++
++        required property list<string> readArgs
++        property list<string> writeArgs: readArgs
++        property list<string> listArgs
++        property list<string> choices
++        property string currentValue
++
++        menuItems: optionItems.instances
++        active: menuItems.find(item => item.text === currentValue) ?? null
++        fallbackText: currentValue || "Unavailable"
++
++        onSelected: item => {
++            if (item.text !== currentValue)
++                root.apply(writeArgs, item.text);
++        }
++
++        Process {
++            id: readProcess
++            running: true
++            command: ["omarchy", ...field.readArgs]
++            stdout: StdioCollector {
++                onStreamFinished: field.currentValue = text.trim()
++            }
++        }
++
++        Connections {
++            target: root
++            function onRefreshSettings(): void {
++                readProcess.running = true;
++            }
++        }
++
++        Process {
++            running: field.listArgs.length > 0
++            command: ["omarchy", ...field.listArgs]
++            stdout: StdioCollector {
++                onStreamFinished: field.choices = text.trim().split("\n").filter(Boolean)
++            }
++        }
++
++        Variants {
++            id: optionItems
++            model: field.choices
++
++            MenuItem {
++                required property string modelData
++                text: modelData
++            }
++        }
++    }
++}
+--- /dev/null
++++ b/modules/nexus/pages/OmarchyMenuPage.qml
+@@ -0,0 +1,129 @@
++pragma ComponentBehavior: Bound
++
++import QtQuick
++import QtQuick.Layouts
++import Quickshell
++import Quickshell.Io
++import Caelestia.Config
++import qs.components
++import qs.services
++import qs.modules.nexus.common
++
++PageBase {
++    id: root
++
++    required property string initialRoute
++    readonly property string helper: Quickshell.env("HOME") + "/.local/opt/caelestia-vm/menu-catalog.cjs"
++    property string route: initialRoute
++    property list<string> history
++    property var rows: []
++    property string pageName: "Omarchy menu"
++    property string feedback
++
++    title: pageName
++    isSubPage: true
++
++    function browse(next: string): void {
++        root.route = next;
++        root.rows = [];
++        root.feedback = "Loading…";
++        root.flickable.contentY = root.flickable.originY;
++        catalog.running = true;
++    }
++
++    function launch(mode: string, id: string): void {
++        // Hyprland launches the action outside Caelestia’s service. It can
++        // therefore keep running if the action switches the shell.
++        const quote = value => "'" + value.replace(/'/g, "'\\" + "''") + "'";
++        const command = [root.helper, mode, id].map(quote).join(" ");
++        Quickshell.execDetached(["hyprctl", "dispatch", "hl.dsp.exec_cmd(" + JSON.stringify(command) + ")"]);
++    }
++
++    Component.onCompleted: browse(initialRoute)
++
++    ColumnLayout {
++        anchors.horizontalCenter: parent.horizontalCenter
++        anchors.top: parent.top
++        width: root.cappedWidth
++        spacing: Tokens.spacing.extraSmall / 2
++
++        Process {
++            id: catalog
++
++            command: [root.helper, "list", root.route]
++            stdout: StdioCollector {
++                onStreamFinished: {
++                    if (!text.trim())
++                        return;
++                    const menu = JSON.parse(text);
++                    root.pageName = menu.title;
++                    root.rows = menu.rows;
++                    root.feedback = menu.rows.length ? "" : "No entries available";
++                }
++            }
++            onExited: code => {
++                if (code !== 0)
++                    root.feedback = "Could not load this Omarchy menu";
++            }
++        }
++
++        RowButton {
++            visible: root.history.length > 0
++            first: true
++            last: true
++            icon: "arrow_back"
++            text: "Back to previous menu"
++            disabled: catalog.running
++            onClicked: {
++                const previous = root.history.pop();
++                root.browse(previous);
++            }
++        }
++
++        StyledText {
++            Layout.fillWidth: true
++            visible: text.length > 0
++            text: root.feedback
++            color: Colours.palette.m3onSurfaceVariant
++            font: Tokens.font.body.small
++        }
++
++        Repeater {
++            model: root.rows
++
++            RowButton {
++                required property var modelData
++                required property int index
++
++                first: index === 0
++                last: index === root.rows.length - 1
++                text: modelData.label
++                icon: modelData.submenu ? "folder" : modelData.installed || modelData.checked ? "check_circle" : modelData.direct ? "download" : "open_in_new"
++                subtext: modelData.installed ? "Installed" : modelData.description
++                    || (modelData.submenu ? "" : modelData.direct ? "Start Omarchy installer" : "Switch to the original Omarchy menu")
++                trailingIcon: modelData.submenu ? "chevron_right" : ""
++                disabled: catalog.running || modelData.installed
++
++                onClicked: {
++                    if (modelData.submenu) {
++                        root.history.push(root.route);
++                        root.browse(modelData.submenu);
++                    } else {
++                        root.launch("select", modelData.id);
++                    }
++                }
++            }
++        }
++
++        RowButton {
++            Layout.topMargin: Tokens.spacing.medium
++            first: true
++            last: true
++            icon: "open_in_new"
++            text: "Open this menu in Omarchy"
++            subtext: "Switch shells and open the original menu"
++            disabled: catalog.running
++            onClicked: root.launch("native", root.route)
++        }
++    }
++}

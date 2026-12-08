@@ -1,0 +1,14 @@
+#!/bin/bash
+set -euo pipefail
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
+: "${CAELESTIA_PREFIX:=$root/prefix}"
+prefix=$CAELESTIA_PREFIX
+export PATH="$prefix/bin:$root/deps/usr/bin:$PATH"
+export LD_LIBRARY_PATH="$prefix/lib:$root/deps/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export QML_IMPORT_PATH="$prefix/lib/qt6/qml${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
+export XDG_CONFIG_DIRS="$prefix/etc/xdg:${XDG_CONFIG_DIRS:-/etc/xdg}"
+export CAELESTIA_LIB_DIR="$prefix/lib/caelestia"
+export CAELESTIA_XKB_RULES_PATH=/usr/share/xkeyboard-config-2/rules/base.lst
+export FONTCONFIG_FILE="$prefix/fonts.conf"
+export QS_DISABLE_CRASH_HANDLER=1
+exec "$prefix/bin/quickshell" -c caelestia "$@"

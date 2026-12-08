@@ -1,0 +1,23 @@
+{
+  "logo": {
+    "type": "file",
+    "source": "~/.config/fastfetch/orbit.txt",
+    "color": { "1": "bright_magenta", "2": "bright_cyan", "3": "bright_white" },
+    "padding": { "left": 1, "right": 4 }
+  },
+  "display": {
+    "separator": "  ",
+    "percent": { "type": 3 },
+    "bar": { "char": { "elapsed": "━", "total": "─" }, "width": 8 }
+  },
+  "modules": [
+    { "type": "title", "color": { "user": "bright_magenta", "at": "bright_white", "host": "bright_cyan" } },
+    { "type": "separator", "string": "─" },
+    { "type": "os", "key": "󰣇 OS", "keyColor": "bright_cyan" },
+    { "type": "wm", "key": "󰖲 WM", "keyColor": "bright_magenta" },
+    { "type": "terminal", "key": " TERM", "keyColor": "bright_cyan" },
+    { "type": "uptime", "key": "󰔛 UP", "keyColor": "bright_magenta" },
+    { "type": "memory", "key": "󰍛 RAM", "keyColor": "bright_cyan", "format": "{percentage-bar} {percentage}" },
+    { "type": "disk", "folders": "/", "key": "󰋊 DISK", "keyColor": "bright_magenta", "format": "{size-percentage-bar} {size-percentage}" }
+  ]
+}
