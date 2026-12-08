@@ -13,8 +13,8 @@ Run Caelestia on Omarchy and switch between the two desktop shells in the same H
 Clone this repository, then run the installer from a terminal in your Omarchy desktop:
 
 ```bash
-git clone https://github.com/Z3roPath/omarchy-caelestia-kit.git
-cd omarchy-caelestia-kit
+git clone https://github.com/Z3roPath/omarchy-caelestia.git
+cd omarchy-caelestia
 ./install.sh
 ```
 
